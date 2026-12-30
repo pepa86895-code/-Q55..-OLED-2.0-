@@ -1,0 +1,414 @@
+```html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Универсальный пульт ТВ</title>
+<style>
+:root {
+  --bg: #d9dee6;
+  --panel: #1d222b;
+  --text: #eef1f5;
+  --muted: #9aa4b5;
+  --btn: #333b49;
+  --btn-active: #4d8dff;
+  --pad-bg: #272e39;
+  --ok-bg: #eef1f5;
+  --ok-text: #1d222b;
+  --power: #c8323c;
+  --input-bg: #272e39;
+  --menu-bg: #232934;
+  --border: rgba(255,255,255,0.10);
+  --overlay: rgba(0,0,0,0.65);
+}
+body.light {
+  --bg: #eef2f6;
+  --panel: #ffffff;
+  --text: #1a1f28;
+  --muted: #647084;
+  --btn: #e6ebf2;
+  --btn-active: #2f6fe4;
+  --pad-bg: #f1f4f8;
+  --ok-bg: #1d222b;
+  --ok-text: #ffffff;
+  --power: #d93844;
+  --input-bg: #f1f4f8;
+  --menu-bg: #ffffff;
+  --border: rgba(0,0,0,0.10);
+  --overlay: rgba(15,23,42,0.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,sans-serif;
+  touch-action:manipulation;
+  transition:background .2s,color .2s;
+  padding:8px;
+}
+main{
+  width:100%;
+  max-width:304px;
+  padding:14px;
+  background:var(--panel);
+  color:var(--text);
+  border-radius:28px;
+  box-shadow:0 12px 30px rgba(0,0,0,0.22);
+  position:relative;
+  transition:background .2s,color .2s;
+}
+.top-bar{display:flex;gap:6px;align-items:center;margin-bottom:8px;position:relative}
+.picker{
+  flex:1;
+  position:relative;
+}
+.picker-btn{
+  width:100%;
+  height:42px;
+  border-radius:13px;
+  border:1px solid var(--border);
+  background:var(--input-bg);
+  color:var(--text);
+  padding:0 10px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  text-align:left;
+  cursor:pointer;
+}
+.picker-btn:active{transform:none;background:var(--input-bg);color:var(--text)}
+.picker-meta{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.picker-title{font:700 12.5px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.picker-sub{font:600 10px system-ui;color:var(--muted)}
+.picker-arrow{font-size:11px;color:var(--muted);transition:transform .18s}
+.picker.open .picker-arrow{transform:rotate(180deg)}
+.picker-list{
+  position:absolute;
+  top:calc(100% + 6px);
+  left:0;
+  right:0;
+  background:var(--menu-bg);
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:5px;
+  box-shadow:0 14px 32px rgba(0,0,0,0.34);
+  z-index:20;
+  display:none;
+}
+.picker.open .picker-list{display:block}
+.picker-item{
+  width:100%;
+  border:0;
+  background:transparent;
+  color:var(--text);
+  border-radius:10px;
+  padding:8px 10px;
+  height:auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  text-align:left;
+  cursor:pointer;
+}
+.picker-item:hover,.picker-item.active{background:rgba(77,141,255,0.16)}
+.picker-item.active .picker-name{color:var(--btn-active)}
+.picker-name{font:600 12.5px system-ui}
+.picker-tag{
+  font:700 9.5px system-ui;
+  padding:2px 6px;
+  border-radius:999px;
+  background:var(--btn);
+  color:var(--muted);
+}
+.icon-btn{
+  width:42px;height:42px;border-radius:13px;border:1px solid var(--border);
+  background:var(--input-bg);color:var(--text);font-size:16px;cursor:pointer;padding:0;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.scan-bar{display:flex;gap:6px;margin-bottom:10px}
+.scan-bar button{height:32px;border-radius:10px;font-size:12px;flex:1;padding:0 6px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+button{
+  height:42px;border:0;border-radius:21px;background:var(--btn);color:var(--text);
+  font:600 13px system-ui;cursor:pointer;transition:transform .05s,background .15s;
+}
+button:active{background:var(--btn-active);color:#fff;transform:scale(0.95)}
+.power{background:var(--power);color:#fff}
+.accent{background:var(--btn-active);color:#fff}
+.pad{
+  background:var(--pad-bg);border-radius:50%;padding:8px;aspect-ratio:1;
+  align-items:center;width:172px;margin:4px auto 12px;gap:4px;
+}
+.pad button{height:44px;width:44px;margin:auto;border-radius:50%;font-size:15px}
+.ok{background:var(--ok-bg);color:var(--ok-text);font-size:13px}
+p{text-align:center;min-height:18px;margin:2px 0 0;font-size:12px;color:var(--muted)}
+
+.num-modal{
+  position:fixed;inset:0;background:var(--overlay);
+  display:none;align-items:center;justify-content:center;padding:16px;z-index:30;
+  backdrop-filter:blur(4px);
+}
+.num-modal.open{display:flex}
+.num-card{
+  width:100%;max-width:280px;background:var(--panel);color:var(--text);
+  border-radius:24px;padding:14px;box-shadow:0 16px 40px rgba(0,0,0,0.35);
+  border:1px solid var(--border);
+}
+.num-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.num-head span{font:700 14px system-ui}
+.num-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.num-grid button{height:48px;border-radius:16px;font-size:18px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top-bar">
+    <div class="picker" id="picker">
+      <button class="picker-btn" id="pickerBtn" type="button" aria-expanded="false">
+        <span class="picker-meta">
+          <span class="picker-title" id="pickerTitle">Samsung Q55 / Smart TV</span>
+          <span class="picker-sub" id="pickerSub">Протокол: SAMSUNG</span>
+        </span>
+        <span class="picker-arrow">▼</span>
+      </button>
+      <div class="picker-list" id="pickerList" role="listbox"></div>
+    </div>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Сменить тему" title="Светлая / тёмная тема">☀️</button>
+  </div>
+
+  <div class="scan-bar">
+    <button id="scanBtn" type="button">🔍 Автоподбор</button>
+    <button id="testBtn" type="button">⚡ Тест Mute</button>
+  </div>
+
+  <div class="g">
+    <button class="power" data-k="power" type="button">Вкл</button>
+    <button data-k="source" type="button">Источник</button>
+    <button data-k="mute" type="button">Mute</button>
+  </div>
+
+  <div class="g">
+    <button data-k="volup" type="button">Звук +</button>
+    <button data-k="home" type="button">Домой</button>
+    <button data-k="chup" type="button">Канал +</button>
+    <button data-k="voldn" type="button">Звук −</button>
+    <button data-k="menu" type="button">Меню</button>
+    <button data-k="chdn" type="button">Канал −</button>
+  </div>
+
+  <div class="g pad">
+    <span></span><button data-k="up" type="button" aria-label="Вверх">▲</button><span></span>
+    <button data-k="left" type="button" aria-label="Влево">◀</button>
+    <button class="ok" data-k="ok" type="button">OK</button>
+    <button data-k="right" type="button" aria-label="Вправо">▶</button>
+    <span></span><button data-k="down" type="button" aria-label="Вниз">▼</button><span></span>
+  </div>
+
+  <div class="g" style="margin-bottom:6px">
+    <button data-k="back" type="button">Назад</button>
+    <button class="accent" id="openNumBtn" type="button">123</button>
+    <button data-k="exit" type="button">Выход</button>
+  </div>
+
+  <p id="s" role="status"></p>
+</main>
+
+<div class="num-modal" id="numModal" aria-hidden="true">
+  <div class="num-card">
+    <div class="num-head">
+      <span>Цифры</span>
+      <button class="icon-btn" id="closeNumBtn" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="num-grid">
+      <button data-k="1" type="button">1</button><button data-k="2" type="button">2</button><button data-k="3" type="button">3</button>
+      <button data-k="4" type="button">4</button><button data-k="5" type="button">5</button><button data-k="6" type="button">6</button>
+      <button data-k="7" type="button">7</button><button data-k="8" type="button">8</button><button data-k="9" type="button">9</button>
+      <button data-k="chdn" type="button">−</button><button data-k="0" type="button">0</button><button data-k="chup" type="button">+</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PROFILES = [
+  {
+    id: 'samsung_q55', name: 'Samsung Q55 / Smart TV', protocol: 'SAMSUNG',
+    codes: {
+      power:'E0E040BF', source:'E0E0807F', mute:'E0E0F00F',
+      volup:'E0E0E01F', voldn:'E0E0D02F', chup:'E0E048B7', chdn:'E0E008F7',
+      up:'E0E006F9', down:'E0E08679', left:'E0E0A659', right:'E0E046B9',
+      ok:'E0E016E9', back:'E0E01AE5', home:'E0E09E61', menu:'E0E058A7', exit:'E0E0B44B',
+      '1':'E0E020DF','2':'E0E0A05F','3':'E0E0609F','4':'E0E010EF','5':'E0E0906F',
+      '6':'E0E050AF','7':'E0E030CF','8':'E0E0B04F','9':'E0E0708F','0':'E0E08877'
+    }
+  },
+  {
+    id: 'lg_nec', name: 'LG (NEC)', protocol: 'NEC',
+    codes: {
+      power:'20DF10EF', source:'20DFD02F', mute:'20DF906F',
+      volup:'20DF40BF', voldn:'20DFC03F', chup:'20DF00FF', chdn:'20DF807F',
+      up:'20DF02FD', down:'20DF827D', left:'20DFE01F', right:'20DF609F',
+      ok:'20DF22DD', back:'20DF14EB', home:'20DF3EC1', menu:'20DFC23D', exit:'20DFDA25',
+      '1':'20DF8877','2':'20DF48B7','3':'20DFC837','4':'20DF28D7','5':'20DFA857',
+      '6':'20DF6897','7':'20DFE817','8':'20DF18E7','9':'20DF9867','0':'20DF08F7'
+    }
+  },
+  {
+    id: 'sony_sirc', name: 'Sony Bravia', protocol: 'SONY12',
+    codes: {
+      power:'A90', source:'A50', mute:'290',
+      volup:'490', voldn:'C90', chup:'090', chdn:'890',
+      up:'2F0', down:'AF0', left:'2D0', right:'CD0',
+      ok:'A70', back:'62E9', home:'070', menu:'070', exit:'C70',
+      '1':'010','2':'810','3':'410','4':'C10','5':'210',
+      '6':'A10','7':'610','8':'E10','9':'110','0':'910'
+    }
+  },
+  {
+    id: 'nec_universal', name: 'TCL / Hisense / Xiaomi', protocol: 'NEC',
+    codes: {
+      power:'00FF00FF', source:'00FF48B7', mute:'00FF10EF',
+      volup:'00FF40BF', voldn:'00FFC03F', chup:'00FF807F', chdn:'00FF20DF',
+      up:'00FF02FD', down:'00FF827D', left:'00FFE01F', right:'00FF609F',
+      ok:'00FF22DD', back:'00FF52AD', home:'00FF6897', menu:'00FF9867', exit:'00FFB04F',
+      '1':'00FF30CF','2':'00FF18E7','3':'00FF7A85','4':'00FF10EF','5':'00FF38C7',
+      '6':'00FF5AA5','7':'00FF42BD','8':'00FF4AB5','9':'00FF52AD','0':'00FF9867'
+    }
+  }
+];
+
+const s = document.getElementById('s');
+const picker = document.getElementById('picker');
+const pickerBtn = document.getElementById('pickerBtn');
+const pickerList = document.getElementById('pickerList');
+const pickerTitle = document.getElementById('pickerTitle');
+const pickerSub = document.getElementById('pickerSub');
+const themeBtn = document.getElementById('themeBtn');
+const scanBtn = document.getElementById('scanBtn');
+const testBtn = document.getElementById('testBtn');
+const numModal = document.getElementById('numModal');
+const openNumBtn = document.getElementById('openNumBtn');
+const closeNumBtn = document.getElementById('closeNumBtn');
+
+let currentId = localStorage.getItem('tv_profile');
+if (!PROFILES.some(p => p.id === currentId)) currentId = PROFILES[0].id;
+
+function getCurrentProfile() {
+  return PROFILES.find(p => p.id === currentId) || PROFILES[0];
+}
+
+function renderPicker() {
+  const cur = getCurrentProfile();
+  pickerTitle.textContent = cur.name;
+  pickerSub.textContent = `Протокол: ${cur.protocol}`;
+  pickerList.innerHTML = '';
+  PROFILES.forEach(p => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'picker-item' + (p.id === cur.id ? ' active' : '');
+    item.innerHTML = `<span class="picker-name">${p.name}</span><span class="picker-tag">${p.protocol}</span>`;
+    item.onclick = () => {
+      selectProfile(p.id, true);
+      setPickerOpen(false);
+    };
+    pickerList.appendChild(item);
+  });
+}
+
+function setPickerOpen(open) {
+  picker.classList.toggle('open', open);
+  pickerBtn.setAttribute('aria-expanded', String(open));
+}
+
+function selectProfile(id, announce) {
+  currentId = id;
+  localStorage.setItem('tv_profile', id);
+  renderPicker();
+  if (announce) s.textContent = `Профиль: ${getCurrentProfile().name}`;
+}
+
+pickerBtn.onclick = (e) => {
+  e.stopPropagation();
+  setPickerOpen(!picker.classList.contains('open'));
+};
+document.addEventListener('click', (e) => {
+  if (!picker.contains(e.target)) setPickerOpen(false);
+});
+renderPicker();
+
+function applyTheme(light) {
+  document.body.classList.toggle('light', light);
+  themeBtn.textContent = light ? '🌙' : '☀️';
+  localStorage.setItem('tv_theme', light ? 'light' : 'dark');
+}
+applyTheme(localStorage.getItem('tv_theme') === 'light');
+themeBtn.onclick = () => applyTheme(!document.body.classList.contains('light'));
+
+function sendKey(key, customProfile) {
+  const p = customProfile || getCurrentProfile();
+  const hex = p.codes[key];
+  if (!hex) {
+    s.textContent = 'Кнопка не задана';
+    return false;
+  }
+  if (navigator.vibrate) navigator.vibrate(20);
+  if (window.Android && typeof Android.sendProtocol === 'function') {
+    const ok = Android.sendProtocol(p.protocol, hex);
+    s.textContent = ok ? `Отправлено: ${key} (${p.name})` : 'ИК-передатчик недоступен';
+    return ok;
+  }
+  s.textContent = `[Тест] ${p.protocol}: ${hex}`;
+  return false;
+}
+
+document.querySelectorAll('[data-k]').forEach(b => {
+  b.onclick = () => sendKey(b.dataset.k);
+});
+
+testBtn.onclick = () => sendKey('mute');
+
+openNumBtn.onclick = () => {
+  setPickerOpen(false);
+  numModal.classList.add('open');
+  numModal.setAttribute('aria-hidden', 'false');
+};
+closeNumBtn.onclick = () => {
+  numModal.classList.remove('open');
+  numModal.setAttribute('aria-hidden', 'true');
+};
+numModal.onclick = (e) => {
+  if (e.target === numModal) closeNumBtn.onclick();
+};
+
+let scanTimer = null, scanIdx = 0;
+scanBtn.onclick = () => {
+  if (scanTimer) {
+    clearInterval(scanTimer);
+    scanTimer = null;
+    scanBtn.textContent = '🔍 Автоподбор';
+    s.textContent = 'Подбор остановлен';
+    return;
+  }
+  scanIdx = 0;
+  scanBtn.textContent = '⏹ Стоп!';
+  const step = () => {
+    const p = PROFILES[scanIdx];
+    selectProfile(p.id, false);
+    sendKey('power', p);
+    s.textContent = `Пробую ${scanIdx + 1}/${PROFILES.length}: ${p.name}`;
+    scanIdx = (scanIdx + 1) % PROFILES.length;
+  };
+  step();
+  scanTimer = setInterval(step, 2200);
+};
+</script>
+</body>
+</html>
+```
